@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { getSavedEvents, unsaveEvent } from '../api/ticketmasterApi';
-import { Container, Typography, Grid } from '@mui/material';
-import EventCard from './EventCard';
+import { Container, Typography } from '@mui/material';
+import EventDetails from './EventDetails';
+import { DESIGN_PARTS } from './designs';
+import { useTheme } from '../context/ThemeContext';
 
 function SavedEvents() {
 	const [savedEvents, setSavedEvents] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(null);
+	const [selectedEvent, setSelectedEvent] = useState(null);
+	const { design } = useTheme();
 
 	const loadSavedEvents = async () => {
 		try {
@@ -48,27 +52,42 @@ function SavedEvents() {
 			</Container>
 		);
 
+	if (selectedEvent)
+		return (
+			<EventDetails
+				event={selectedEvent}
+				onBack={() => setSelectedEvent(null)}
+			/>
+		);
+
+	const { Card, CardGrid } = DESIGN_PARTS[design];
+
 	return (
 		<Container maxWidth='lg' sx={{ py: 4 }}>
-			<Typography variant='h4' gutterBottom>
-				Saved Events
+			<Typography
+				variant='h1'
+				sx={{ fontSize: { xs: 36, md: 48 }, mb: 4 }}>
+				Saved shows
 			</Typography>
-			<Grid container spacing={3}>
-				{savedEvents.map((event) => (
-					<Grid item xs={12} sm={6} md={4} key={event.eventId}>
-						<EventCard
+			{savedEvents.length > 0 ? (
+				<CardGrid>
+					{savedEvents.map((event) => (
+						<Card
+							key={event.eventId}
 							event={{
 								...event.eventData,
 								id: event.eventId,
 							}}
 							saved={true}
 							onSaveToggle={handleSaveToggle}
+							onMoreDetails={setSelectedEvent}
 						/>
-					</Grid>
-				))}
-			</Grid>
-			{savedEvents.length === 0 && (
-				<Typography align='center'>No saved events yet</Typography>
+					))}
+				</CardGrid>
+			) : (
+				<Typography>
+					No saved shows yet. Tap the heart on a show to keep it here.
+				</Typography>
 			)}
 		</Container>
 	);

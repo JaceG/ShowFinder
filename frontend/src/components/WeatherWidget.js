@@ -12,6 +12,7 @@ import WbSunnyIcon from '@mui/icons-material/WbSunny';
 import UmbrellaIcon from '@mui/icons-material/BeachAccess';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import { getWeatherForecast } from '../api/weatherApi';
+import { parseDay } from '../utils/event';
 
 function WeatherWidget({ venue, eventDate }) {
 	const [weather, setWeather] = useState(null);
@@ -19,7 +20,7 @@ function WeatherWidget({ venue, eventDate }) {
 	const [error, setError] = useState(null);
 
 	// Format the event date
-	const formattedDate = new Date(eventDate).toLocaleDateString('en-US', {
+	const formattedDate = parseDay(eventDate).toLocaleDateString('en-US', {
 		weekday: 'long',
 		month: 'long',
 		day: 'numeric',
@@ -69,7 +70,7 @@ function WeatherWidget({ venue, eventDate }) {
 
 	// Calculate days until event
 	const daysUntil = Math.ceil(
-		(new Date(eventDate) - new Date()) / (1000 * 60 * 60 * 24)
+		(parseDay(eventDate) - new Date()) / (1000 * 60 * 60 * 24)
 	);
 	let forecastMessage;
 	if (daysUntil > 5) {
