@@ -22,4 +22,11 @@ const searchYouTubeVideos = async (query) => {
 	}
 };
 
-export { searchYouTubeVideos };
+const getRestaurants = async (lat, lon, date, time) => {
+	const params = new URLSearchParams({ lat, lon, date, time });
+	const response = await fetch(`${API_URL}/google/restaurants?${params}`);
+	if (!response.ok) throw new Error(`API error: ${response.status}`);
+	return response.json();
+};
+
+export { searchYouTubeVideos, getRestaurants };

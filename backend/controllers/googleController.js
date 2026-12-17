@@ -1,5 +1,6 @@
 const axios = require('axios');
 const config = require('../config/config');
+const { showStart, openAt } = require('../utils/openingHours');
 
 const searchYouTube = async (req, res) => {
 	try {
@@ -53,7 +54,103 @@ const searchYouTube = async (req, res) => {
 	}
 };
 
+const PRICES = {
+	PRICE_LEVEL_INEXPENSIVE: '$',
+	PRICE_LEVEL_MODERATE: '$$',
+	PRICE_LEVEL_EXPENSIVE: '$$$',
+	PRICE_LEVEL_VERY_EXPENSIVE: '$$$$',
+};
+
+// Each request is billed by the priciest field here, so add to it with care.
+const PLACE_FIELDS = [
+	'id',
+	'displayName',
+	'businessStatus',
+	'primaryType',
+	'primaryTypeDisplayName',
+	'shortFormattedAddress',
+	'googleMapsUri',
+	'rating',
+	'userRatingCount',
+	'priceLevel',
+	'regularOpeningHours.periods',
+]
+	.map((field) => `places.${field}`)
+	.join(',');
+
+// Restaurants near a venue, split into those open two hours before the show
+// and those still open three hours after it starts. Google's terms don't let
+// us store these results, so nothing is cached.
+const nearbyRestaurants = async (req, res) => {
+	const { lat, lon, date, time } = req.query;
+	const latitude = parseFloat(lat);
+	const longitude = parseFloat(lon);
+	if (
+		!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) ||
+		!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+		!/^\d{2}:\d{2}/.test(time)
+	) {
+		return res.status(400).json({
+			error: 'A location, date and time are required',
+		});
+	}
+
+	try {
+		const response = await axios.post(
+			'https://places.googleapis.com/v1/places:searchNearby',
+			{
+				includedTypes: ['restaurant'],
+				locationRestriction: {
+					circle: { center: { latitude, longitude }, radius: 800 },
+				},
+			},
+			{
+				headers: {
+					'X-Goog-Api-Key': config.apis.google,
+					'X-Goog-FieldMask': PLACE_FIELDS,
+				},
+			}
+		);
+
+		const places = (response.data.places || []).filter(
+			(place) => place.businessStatus === 'OPERATIONAL'
+		);
+		const openDuring = (list, when) =>
+			list.flatMap((place) => {
+				const open = openAt(place.regularOpeningHours?.periods, when);
+				if (!open) return [];
+				return {
+					id: place.id,
+					name: place.displayName?.text,
+					rating: place.rating,
+					ratingCount: place.userRatingCount,
+					price: PRICES[place.priceLevel],
+					cuisine: place.primaryTypeDisplayName?.text,
+					address: place.shortFormattedAddress,
+					url: place.googleMapsUri,
+					closes: open.closes,
+				};
+			});
+
+		// Fast food is fine after a show, but not much of a date beforehand.
+		const sitDown = places.filter(
+			(place) => place.primaryType !== 'fast_food_restaurant'
+		);
+		const start = showStart(date, time);
+		res.json({
+			before: openDuring(sitDown, start - 120),
+			after: openDuring(places, start + 180),
+		});
+	} catch (error) {
+		console.error(
+			'Google Places API Error:',
+			error.response?.data || error.message
+		);
+		res.status(502).json({ error: 'Failed to fetch restaurants' });
+	}
+};
+
 module.exports = {
 	searchYouTube,
-	// We can add other Google API methods here later
+	nearbyRestaurants,
 };

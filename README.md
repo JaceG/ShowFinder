@@ -76,7 +76,7 @@ Each design is one file in `frontend/src/components/designs/`, and its colors an
 - API keys for:
   - Ticketmaster
   - Spotify
-  - Google (Maps & YouTube)
+  - Google (Maps, Places & YouTube)
   - OpenWeather
 
 ### Configuration
@@ -90,6 +90,7 @@ TICKETMASTER_API_KEY=your_ticketmaster_key
 SPOTIFY_CLIENT_ID=your_spotify_client_id
 SPOTIFY_CLIENT_SECRET=your_spotify_client_secret
 GOOGLE_API_KEY=your_google_key
+GOOGLE_MAPS_BROWSER_KEY=your_google_maps_browser_key
 OPENWEATHER_API_KEY=your_openweather_key
 NODE_ENV=development
 MONGODB_URI=your_mongodb_uri
@@ -102,7 +103,9 @@ Note: Never commit your actual API keys to version control. The above values are
 
 - **Ticketmaster API**: Get your key at [Ticketmaster Developer Portal](https://developer.ticketmaster.com/)
 - **Spotify API**: Get your client ID and secret at [Spotify Developer Dashboard](https://developer.spotify.com/dashboard/)
-- **Google Maps & YouTube**: Get your API key at [Google Cloud Console](https://console.cloud.google.com/)
+- **Google**: Create two keys at [Google Cloud Console](https://console.cloud.google.com/)
+  - `GOOGLE_API_KEY` stays on the server. Restrict it to the YouTube Data API v3 and Places API (New).
+  - `GOOGLE_MAPS_BROWSER_KEY` is sent to visitors' browsers for the map. Restrict it to your site's address and the Maps JavaScript API. Without it, the server key is used and visitors can see it.
   - Enable both Maps JavaScript API and YouTube Data API v3
 - **OpenWeather API**: Get your key at [OpenWeather](https://openweathermap.org/api)
 

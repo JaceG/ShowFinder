@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios');
 const config = require('../config/config');
+const { nearbyRestaurants } = require('../controllers/googleController');
 
 // YouTube search endpoint
 router.get('/youtube', async (req, res) => {
@@ -73,9 +74,12 @@ router.get('/youtube', async (req, res) => {
 	}
 });
 
-// Google Maps API key endpoint
+router.get('/restaurants', nearbyRestaurants);
+
+// Google Maps API key endpoint. Anyone can read this key, so it should be a
+// separate one, restricted to this site and to the Maps JavaScript API.
 router.get('/maps/key', (req, res) => {
-	const apiKey = config.apis.google;
+	const apiKey = config.apis.googleMapsBrowser;
 	res.json({ key: apiKey || null });
 });
 

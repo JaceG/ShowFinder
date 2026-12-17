@@ -13,6 +13,8 @@ const config = {
 			clientSecret: process.env.SPOTIFY_CLIENT_SECRET,
 		},
 		google: process.env.GOOGLE_API_KEY,
+		googleMapsBrowser:
+			process.env.GOOGLE_MAPS_BROWSER_KEY || process.env.GOOGLE_API_KEY,
 	},
 	mongodb: {
 		uri:

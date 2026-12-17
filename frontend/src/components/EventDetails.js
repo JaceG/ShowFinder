@@ -14,6 +14,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import YouTubeIcon from '@mui/icons-material/YouTube';
 import WeatherWidget from './WeatherWidget';
 import VenueMap from './VenueMap';
+import NearbyRestaurants from './NearbyRestaurants';
 import SpotifyTracks from './SpotifyTracks';
 import SpotifyArtistInfo from './SpotifyArtistInfo';
 import { searchYouTubeVideos } from '../api/googleApi';
@@ -156,6 +157,8 @@ function EventDetails({ event, onBack }) {
 					{event._embedded?.venues?.[0] && (
 						<VenueMap venue={event._embedded.venues[0]} />
 					)}
+
+					<NearbyRestaurants event={event} />
 				</Grid>
 
 				<Grid item xs={12} md={6}>
