@@ -10,7 +10,17 @@ export const GENRES = [
 	['blues', 'Blues'],
 ];
 
-export const genreName = (event) => event.classifications?.[0]?.genre?.name;
+// Ticketmaster files shows it can't place under these.
+const NOT_GENRES = ['Undefined', 'Other', 'Miscellaneous'];
+
+export const genreName = (event) => {
+	const name = event.classifications?.[0]?.genre?.name;
+	return NOT_GENRES.includes(name) ? undefined : name;
+};
+
+// The headliner, or the show's own name when Ticketmaster lists no artist.
+export const artistName = (event) =>
+	event._embedded?.attractions?.[0]?.name || event.name;
 
 export const venueOf = (event) => event._embedded?.venues?.[0];
 
@@ -68,11 +78,13 @@ export const formatWhen = (event, { relative = false, now } = {}) => {
 };
 
 const dollars = (amount) =>
-	`$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
+	amount === 0
+		? 'Free'
+		: `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
 
 export const priceFrom = (event) => {
 	const min = event.priceRanges?.[0]?.min;
-	return min == null ? null : dollars(min);
+	return min ? dollars(min) : null;
 };
 
 export const formatPrice = (event) => {

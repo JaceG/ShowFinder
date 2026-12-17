@@ -52,6 +52,7 @@ const PX_PER_MINUTE = 2.5;
 const BLOCK_HEIGHT = 212;
 const LANE_WIDTH = 236;
 const NIGHTS_PER_PAGE = 4;
+const LANES_PER_PAGE = 5;
 
 export function TimesCard({
 	event,
@@ -146,6 +147,36 @@ export function TimesCard({
 	);
 }
 
+const countLanes = (events) =>
+	Math.max(
+		...assignLanes(events, BLOCK_HEIGHT / PX_PER_MINUTE).map(
+			({ lane }) => lane
+		)
+	) + 1;
+
+// Fills each page with nights until it's as wide as the screen can show,
+// so a packed night gets a page to itself instead of hiding the next one.
+const paginate = (nights) => {
+	const pages = [];
+	let lanes = 0;
+	for (const night of nights) {
+		const needed = countLanes(night[1]);
+		const page = pages.at(-1);
+		if (
+			page &&
+			page.length < NIGHTS_PER_PAGE &&
+			lanes + needed <= LANES_PER_PAGE
+		) {
+			page.push(night);
+			lanes += needed;
+		} else {
+			pages.push([night]);
+			lanes = needed;
+		}
+	}
+	return pages;
+};
+
 const nightLabel = (date, options) =>
 	parseDay(date).toLocaleDateString('en-US', options);
 
@@ -164,7 +195,7 @@ function Schedule({ nights, cardProps, selectedId, onSelect, hideHeadings }) {
 		return {
 			date,
 			placed,
-			lanes: Math.max(...placed.map(({ lane }) => lane)) + 1,
+			lanes: countLanes(events),
 		};
 	});
 
@@ -396,7 +427,7 @@ export function TimesPage({
 	handleSearch,
 }) {
 	const isPhone = useMediaQuery((theme) => theme.breakpoints.down('md'));
-	const [offset, setOffset] = useState(0);
+	const [pageIndex, setPageIndex] = useState(0);
 	const [selectedId, setSelectedId] = useState(null);
 
 	const { nights, unannounced } = useMemo(() => {
@@ -413,7 +444,7 @@ export function TimesPage({
 	}, [events]);
 
 	// A new search or genre starts again from the first night.
-	useEffect(() => setOffset(0), [searched, genreFilter]);
+	useEffect(() => setPageIndex(0), [searched, genreFilter]);
 
 	// On a phone the bar can be off screen, so bring it into view.
 	const barRef = useRef(null);
@@ -422,9 +453,12 @@ export function TimesPage({
 		if (isPhone) barRef.current?.scrollIntoView({ block: 'nearest' });
 	};
 
-	const perPage = isPhone ? 1 : NIGHTS_PER_PAGE;
-	const first = Math.min(offset, Math.max(0, nights.length - 1));
-	const inView = nights.slice(first, first + perPage);
+	const pages = useMemo(
+		() => (isPhone ? nights.map((night) => [night]) : paginate(nights)),
+		[isPhone, nights]
+	);
+	const page = Math.min(pageIndex, Math.max(0, pages.length - 1));
+	const inView = pages[page] || [];
 	const visible = inView.flatMap(([, shows]) => shows);
 	const selected =
 		events.find(({ id }) => id === selectedId && visible.some((e) => e.id === id)) ||
@@ -515,23 +549,24 @@ export function TimesPage({
 						{loading ? 'Searching…' : 'Search'}
 					</Button>
 				</Typography>
-				{!isPhone && nights.length > perPage && (
+				{!isPhone && pages.length > 1 && (
 					<Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
 						<IconButton
 							aria-label='Earlier nights'
-							disabled={first === 0}
-							onClick={() => setOffset(Math.max(0, first - perPage))}
+							disabled={page === 0}
+							onClick={() => setPageIndex(page - 1)}
 							sx={pager}>
 							<ChevronLeftIcon />
 						</IconButton>
 						<Typography sx={{ fontSize: 18, fontWeight: 600 }}>
-							{nightLabel(inView[0][0], dates)} to{' '}
-							{nightLabel(inView.at(-1)[0], dates)}
+							{nightLabel(inView[0][0], dates)}
+							{inView.length > 1 &&
+								` to ${nightLabel(inView.at(-1)[0], dates)}`}
 						</Typography>
 						<IconButton
 							aria-label='Later nights'
-							disabled={first + perPage >= nights.length}
-							onClick={() => setOffset(first + perPage)}
+							disabled={page === pages.length - 1}
+							onClick={() => setPageIndex(page + 1)}
 							sx={pager}>
 							<ChevronRightIcon />
 						</IconButton>
@@ -560,18 +595,18 @@ export function TimesPage({
 					{nights.map(([date], index) => (
 						<Button
 							key={date}
-							onClick={() => setOffset(index)}
-							aria-pressed={index === first}
+							onClick={() => setPageIndex(index)}
+							aria-pressed={index === page}
 							sx={{
 								flex: '1 0 76px',
 								flexDirection: 'column',
 								py: 1,
 								lineHeight: 1.2,
-								color: index === first ? '#FFFFFF' : 'text.primary',
+								color: index === page ? '#FFFFFF' : 'text.primary',
 								bgcolor:
-									index === first ? 'text.primary' : 'background.paper',
+									index === page ? 'text.primary' : 'background.paper',
 								'&:hover': {
-									bgcolor: index === first ? 'text.primary' : 'divider',
+									bgcolor: index === page ? 'text.primary' : 'divider',
 								},
 							}}>
 							<Box component='span' sx={{ fontSize: 15, fontWeight: 500 }}>

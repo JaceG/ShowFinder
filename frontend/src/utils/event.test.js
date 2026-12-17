@@ -1,9 +1,11 @@
 import {
+	artistName,
 	assignLanes,
 	byDate,
 	fitSize,
 	formatPrice,
 	formatWhen,
+	genreName,
 	photoUrl,
 } from './event';
 
@@ -32,6 +34,7 @@ test('formats prices', () => {
 	expect(price(48, 125)).toBe('$48 to $125');
 	expect(price(65, 65)).toBe('$65');
 	expect(price(12.5, 20)).toBe('$12.50 to $20');
+	expect(price(0, 0)).toBe('Free');
 	expect(formatPrice({})).toBeNull();
 });
 
@@ -70,4 +73,14 @@ test('type shrinks until the name fits', () => {
 	expect(fitSize('Night Ferry', box)).toBe(18);
 	expect(fitSize('Internationalization', box)).toBeLessThanOrEqual(9);
 	expect(fitSize('a '.repeat(400).trim(), box)).toBe(6);
+});
+
+test('reads the genre and headliner', () => {
+	const genre = (name) =>
+		genreName({ classifications: [{ genre: { name } }] });
+	expect(genre('Jazz')).toBe('Jazz');
+	expect(genre('Undefined')).toBeUndefined();
+	const event = { name: 'A Tour', _embedded: { attractions: [{ name: 'A' }] } };
+	expect(artistName(event)).toBe('A');
+	expect(artistName({ name: 'A Tour' })).toBe('A Tour');
 });

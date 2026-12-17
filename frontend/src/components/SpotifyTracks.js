@@ -38,7 +38,10 @@ const SpotifyTracks = ({ artistName }) => {
 				}
 
 				const data = await response.json();
-				const tracksList = data.tracks?.items || [];
+				// The search also returns songs by other people.
+				const tracksList = (data.tracks?.items || []).filter((track) =>
+					track.artists?.some(({ id }) => id === data.artistId)
+				);
 				setTracks(tracksList);
 			} catch (error) {
 				console.error('Error fetching tracks:', error);

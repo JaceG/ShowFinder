@@ -20,6 +20,7 @@ import { searchYouTubeVideos } from '../api/googleApi';
 import { searchSpotifyArtist } from '../api/spotifyApi';
 import { useTheme } from '../context/ThemeContext';
 import {
+	artistName,
 	formatPrice,
 	formatWhen,
 	genreName,
@@ -31,6 +32,7 @@ import { TicketButton } from './ShowParts';
 
 function EventDetails({ event, onBack }) {
 	const { design } = useTheme();
+	const artist = artistName(event);
 	const [videos, setVideos] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(null);
@@ -59,7 +61,7 @@ function EventDetails({ event, onBack }) {
 	useEffect(() => {
 		const fetchSpotifyArtist = async () => {
 			try {
-				const artistId = await searchSpotifyArtist(event.name);
+				const artistId = await searchSpotifyArtist(artist);
 				if (artistId) {
 					setSpotifyArtistId(artistId);
 				}
@@ -70,7 +72,7 @@ function EventDetails({ event, onBack }) {
 		};
 
 		fetchSpotifyArtist();
-	}, [event.name]);
+	}, [artist]);
 
 	const photo = photoUrl(event, 1000);
 
@@ -158,7 +160,7 @@ function EventDetails({ event, onBack }) {
 
 				<Grid item xs={12} md={6}>
 					{/* Spotify Tracks */}
-					<SpotifyTracks artistName={event.name} />
+					<SpotifyTracks artistName={artist} />
 
 					{/* YouTube Videos */}
 					<Typography
