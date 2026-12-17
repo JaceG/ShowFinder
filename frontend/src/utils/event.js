@@ -18,9 +18,8 @@ export const genreName = (event) => {
 	return NOT_GENRES.includes(name) ? undefined : name;
 };
 
-// The headliner, or the show's own name when Ticketmaster lists no artist.
-export const artistName = (event) =>
-	event._embedded?.attractions?.[0]?.name || event.name;
+// Undefined when Ticketmaster lists no artist.
+export const headliner = (event) => event._embedded?.attractions?.[0]?.name;
 
 export const venueOf = (event) => event._embedded?.venues?.[0];
 

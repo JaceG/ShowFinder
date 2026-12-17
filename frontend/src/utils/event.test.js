@@ -1,11 +1,11 @@
 import {
-	artistName,
 	assignLanes,
 	byDate,
 	fitSize,
 	formatPrice,
 	formatWhen,
 	genreName,
+	headliner,
 	photoUrl,
 } from './event';
 
@@ -81,6 +81,6 @@ test('reads the genre and headliner', () => {
 	expect(genre('Jazz')).toBe('Jazz');
 	expect(genre('Undefined')).toBeUndefined();
 	const event = { name: 'A Tour', _embedded: { attractions: [{ name: 'A' }] } };
-	expect(artistName(event)).toBe('A');
-	expect(artistName({ name: 'A Tour' })).toBe('A Tour');
+	expect(headliner(event)).toBe('A');
+	expect(headliner({ name: 'A Tour' })).toBeUndefined();
 });
