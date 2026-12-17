@@ -14,16 +14,17 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import YouTubeIcon from '@mui/icons-material/YouTube';
 import WeatherWidget from './WeatherWidget';
 import VenueMap from './VenueMap';
+import NearbyRestaurants from './NearbyRestaurants';
 import SpotifyTracks from './SpotifyTracks';
 import SpotifyArtistInfo from './SpotifyArtistInfo';
 import { searchYouTubeVideos } from '../api/googleApi';
 import { searchSpotifyArtist } from '../api/spotifyApi';
 import { useTheme } from '../context/ThemeContext';
 import {
-	artistName,
 	formatPrice,
 	formatWhen,
 	genreName,
+	headliner,
 	photoUrl,
 	venueLine,
 } from '../utils/event';
@@ -32,7 +33,9 @@ import { TicketButton } from './ShowParts';
 
 function EventDetails({ event, onBack }) {
 	const { design } = useTheme();
-	const artist = artistName(event);
+	const artist = headliner(event);
+	// Spotify checks its match against the name, so the show's own name is safe there.
+	const spotifyQuery = artist || event.name;
 	const [videos, setVideos] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(null);
@@ -46,7 +49,7 @@ function EventDetails({ event, onBack }) {
 	useEffect(() => {
 		const fetchVideos = async () => {
 			try {
-				const videos = await searchYouTubeVideos(event.name);
+				const videos = await searchYouTubeVideos(artist);
 				setVideos(videos);
 			} catch (err) {
 				setError(err.message || 'Failed to load videos');
@@ -55,13 +58,14 @@ function EventDetails({ event, onBack }) {
 			}
 		};
 
-		fetchVideos();
-	}, [event.name]);
+		// A show's name alone brings up unrelated videos.
+		if (artist) fetchVideos();
+	}, [artist]);
 
 	useEffect(() => {
 		const fetchSpotifyArtist = async () => {
 			try {
-				const artistId = await searchSpotifyArtist(artist);
+				const artistId = await searchSpotifyArtist(spotifyQuery);
 				if (artistId) {
 					setSpotifyArtistId(artistId);
 				}
@@ -72,7 +76,7 @@ function EventDetails({ event, onBack }) {
 		};
 
 		fetchSpotifyArtist();
-	}, [artist]);
+	}, [spotifyQuery]);
 
 	const photo = photoUrl(event, 1000);
 
@@ -156,44 +160,50 @@ function EventDetails({ event, onBack }) {
 					{event._embedded?.venues?.[0] && (
 						<VenueMap venue={event._embedded.venues[0]} />
 					)}
+
+					<NearbyRestaurants event={event} />
 				</Grid>
 
 				<Grid item xs={12} md={6}>
 					{/* Spotify Tracks */}
-					<SpotifyTracks artistName={artist} />
+					<SpotifyTracks artistName={spotifyQuery} />
 
 					{/* YouTube Videos */}
-					<Typography
-						variant='h6'
-						gutterBottom
-						sx={{ display: 'flex', alignItems: 'center' }}>
-						<YouTubeIcon sx={{ mr: 1 }} />
-						Related Videos
-					</Typography>
+					{artist && (
+						<>
+							<Typography
+								variant='h6'
+								gutterBottom
+								sx={{ display: 'flex', alignItems: 'center' }}>
+								<YouTubeIcon sx={{ mr: 1 }} />
+								Related Videos
+							</Typography>
 
-					{loading && <CircularProgress />}
+							{loading && <CircularProgress />}
 
-					{error && (
-						<Alert severity='error' sx={{ mb: 2 }}>
-							{error}
-						</Alert>
+							{error && (
+								<Alert severity='error' sx={{ mb: 2 }}>
+									{error}
+								</Alert>
+							)}
+
+							{!loading && !error && videos.length === 0 && (
+								<Alert severity='info'>No videos found</Alert>
+							)}
+
+							{videos.map((video) => (
+								<Card key={video.id} sx={{ mb: 2 }}>
+									<CardMedia
+										component='iframe'
+										height='215'
+										src={`https://www.youtube.com/embed/${video.id}`}
+										title={video.title}
+										sx={{ border: 0 }}
+									/>
+								</Card>
+							))}
+						</>
 					)}
-
-					{!loading && !error && videos.length === 0 && (
-						<Alert severity='info'>No videos found</Alert>
-					)}
-
-					{videos.map((video) => (
-						<Card key={video.id} sx={{ mb: 2 }}>
-							<CardMedia
-								component='iframe'
-								height='215'
-								src={`https://www.youtube.com/embed/${video.id}`}
-								title={video.title}
-								sx={{ border: 0 }}
-							/>
-						</Card>
-					))}
 				</Grid>
 			</Grid>
 		</Container>

@@ -18,9 +18,8 @@ export const genreName = (event) => {
 	return NOT_GENRES.includes(name) ? undefined : name;
 };
 
-// The headliner, or the show's own name when Ticketmaster lists no artist.
-export const artistName = (event) =>
-	event._embedded?.attractions?.[0]?.name || event.name;
+// Undefined when Ticketmaster lists no artist.
+export const headliner = (event) => event._embedded?.attractions?.[0]?.name;
 
 export const venueOf = (event) => event._embedded?.venues?.[0];
 
@@ -47,12 +46,16 @@ export const startMinutes = (event) => {
 	return hours * 60 + minutes;
 };
 
+// Minutes after midnight as "7:30 PM".
+export const formatClock = (total) => {
+	const hour = Math.floor(total / 60);
+	const minutes = String(total % 60).padStart(2, '0');
+	return `${hour % 12 || 12}:${minutes} ${hour < 12 ? 'AM' : 'PM'}`;
+};
+
 export const formatTime = (event) => {
 	const start = startMinutes(event);
-	if (start === null) return 'Time to be announced';
-	const hour = Math.floor(start / 60);
-	const minutes = String(start % 60).padStart(2, '0');
-	return `${hour % 12 || 12}:${minutes} ${hour < 12 ? 'AM' : 'PM'}`;
+	return start === null ? 'Time to be announced' : formatClock(start);
 };
 
 export const daysUntil = (event, now = new Date()) =>
