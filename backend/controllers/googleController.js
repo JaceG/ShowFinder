@@ -68,6 +68,7 @@ const PLACE_FIELDS = [
 	'businessStatus',
 	'primaryType',
 	'primaryTypeDisplayName',
+	'types',
 	'shortFormattedAddress',
 	'googleMapsUri',
 	'rating',
@@ -100,6 +101,13 @@ const nearbyRestaurants = async (req, res) => {
 			'https://places.googleapis.com/v1/places:searchNearby',
 			{
 				includedTypes: ['restaurant'],
+				// Google tags these as restaurants too when they serve food.
+				excludedPrimaryTypes: [
+					'hotel',
+					'store',
+					'convenience_store',
+					'gas_station',
+				],
 				locationRestriction: {
 					circle: { center: { latitude, longitude }, radius: 800 },
 				},
@@ -125,7 +133,10 @@ const nearbyRestaurants = async (req, res) => {
 					rating: place.rating,
 					ratingCount: place.userRatingCount,
 					price: PRICES[place.priceLevel],
-					cuisine: place.primaryTypeDisplayName?.text,
+					cuisine:
+						place.primaryType === 'restaurant'
+							? undefined
+							: place.primaryTypeDisplayName?.text,
 					address: place.shortFormattedAddress,
 					url: place.googleMapsUri,
 					closes: open.closes,
@@ -134,7 +145,7 @@ const nearbyRestaurants = async (req, res) => {
 
 		// Fast food is fine after a show, but not much of a date beforehand.
 		const sitDown = places.filter(
-			(place) => place.primaryType !== 'fast_food_restaurant'
+			(place) => !place.types?.includes('fast_food_restaurant')
 		);
 		const start = showStart(date, time);
 		res.json({

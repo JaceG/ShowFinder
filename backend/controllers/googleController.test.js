@@ -77,7 +77,10 @@ test('splits places into before and after the show', async (t) => {
 					regularOpeningHours: { periods: [period(5, 17, 6, 2)] },
 				}),
 				place('Burgers', {
-					primaryType: 'fast_food_restaurant',
+					// As Google lists Burger King: only `types` says fast food.
+					primaryType: 'restaurant',
+					primaryTypeDisplayName: { text: 'Restaurant' },
+					types: ['fast_food_restaurant', 'restaurant'],
 					regularOpeningHours: { periods: [period(5, 10, 6, 4)] },
 				}),
 				place('Gone', { businessStatus: 'CLOSED_PERMANENTLY' }),
@@ -89,6 +92,7 @@ test('splits places into before and after the show', async (t) => {
 	assert.deepEqual(names(res.body.before), ['Dinner only', 'Late']);
 	assert.deepEqual(names(res.body.after), ['Late', 'Burgers']);
 	assert.equal(res.body.after[0].closes, 120);
+	assert.equal(res.body.after[1].cuisine, undefined);
 	assert.deepEqual(res.body.before[0], {
 		id: 'Dinner only',
 		name: 'Dinner only',
