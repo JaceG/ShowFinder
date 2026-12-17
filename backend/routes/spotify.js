@@ -76,7 +76,10 @@ router.get('/search', async (req, res) => {
 			},
 		});
 
-		res.json(response.data);
+		res.json({
+			...response.data,
+			artistId: response.data.artists?.items?.[0]?.id || null,
+		});
 	} catch (error) {
 		console.error(
 			'Spotify API error:',
