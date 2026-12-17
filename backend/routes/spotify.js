@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios');
 const config = require('../config/config');
+const findArtist = require('../utils/findArtist');
 const { getArtistConcerts } = require('../controllers/spotifyController');
 
 // In-memory token storage (resets on server restart)
@@ -76,7 +77,10 @@ router.get('/search', async (req, res) => {
 			},
 		});
 
-		res.json(response.data);
+		res.json({
+			...response.data,
+			artistId: findArtist(response.data.artists?.items, q)?.id || null,
+		});
 	} catch (error) {
 		console.error(
 			'Spotify API error:',

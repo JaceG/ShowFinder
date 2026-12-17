@@ -17,7 +17,7 @@ exports.searchEvents = async (req, res, next) => {
 			{
 				params: {
 					apikey: config.apis.ticketmaster,
-					keyword: city,
+					city,
 					classificationName: 'music',
 					sort: 'date,asc',
 					size: 50,
@@ -107,16 +107,12 @@ exports.unsaveEvent = async (req, res, next) => {
 			throw new AppError('Event not found', 404);
 		}
 
-		// Remove from user's saved events using the MongoDB _id
+		// Only from this user's list: everyone who saved the show shares its record
 		user.savedEvents = user.savedEvents.filter(
 			(savedId) => savedId.toString() !== event._id.toString()
 		);
 		await user.save();
 		console.log('Updated user saved events:', user.savedEvents);
-
-		// Now remove the event itself
-		const deleteResult = await Event.findOneAndDelete({ eventId: eventId });
-		console.log('Delete result:', deleteResult);
 
 		res.json({ message: 'Event removed successfully' });
 	} catch (error) {

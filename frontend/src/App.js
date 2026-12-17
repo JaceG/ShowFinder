@@ -4,6 +4,7 @@ import Navigation from './components/Navigation';
 import Login from './components/Login';
 import SignUp from './components/SignUp';
 import SavedEvents from './components/SavedEvents';
+import DesignToggle from './components/DesignToggle';
 
 function App() {
 	return (
@@ -15,6 +16,9 @@ function App() {
 				<Route path='/saved-events' element={<SavedEvents />} />
 				<Route path='/' element={<EventsPage />} />
 			</Routes>
+			{/* keeps the end of the page clear of the switch */}
+			<div style={{ height: 88 }} />
+			<DesignToggle />
 		</Router>
 	);
 }

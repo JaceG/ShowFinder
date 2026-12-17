@@ -48,11 +48,23 @@ ShowFinder/
 └── frontend/             
     ├── src/
     │   ├── components/    # React components
+    │   │   └── designs/   # The four site designs
     │   ├── context/       # Theme context
     │   ├── api/           # API integration
     │   └── theme.js       # Theme configuration
     └── public/            # Static files
 ```
+
+## Designs
+
+The site comes in four designs, and the switch at the bottom of every page flips between them:
+
+- **Clean**: white page with photo cards, plus a dark mode
+- **Posters**: each show is a two-color gig poster, with inks and typeface set by genre
+- **Lights**: dark and photo-led
+- **Set times**: a schedule with nights across and start times down
+
+Each design is one file in `frontend/src/components/designs/`, and its colors and fonts are in `frontend/src/theme.js`. To change which one new visitors see, edit `savedDesign` in `frontend/src/context/ThemeContext.js`.
 
 ## Getting Started
 

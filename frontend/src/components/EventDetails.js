@@ -10,20 +10,38 @@ import {
 	CircularProgress,
 	Alert,
 } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import YouTubeIcon from '@mui/icons-material/YouTube';
 import WeatherWidget from './WeatherWidget';
 import VenueMap from './VenueMap';
 import SpotifyTracks from './SpotifyTracks';
 import SpotifyArtistInfo from './SpotifyArtistInfo';
-import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import { searchYouTubeVideos } from '../api/googleApi';
 import { searchSpotifyArtist } from '../api/spotifyApi';
+import { useTheme } from '../context/ThemeContext';
+import {
+	artistName,
+	formatPrice,
+	formatWhen,
+	genreName,
+	photoUrl,
+	venueLine,
+} from '../utils/event';
+import { Halftone } from './designs/PosterWall';
+import { TicketButton } from './ShowParts';
 
 function EventDetails({ event, onBack }) {
+	const { design } = useTheme();
+	const artist = artistName(event);
 	const [videos, setVideos] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(null);
 	const [spotifyArtistId, setSpotifyArtistId] = useState(null);
+
+	// Opens in place of the list, so start at the top rather than where the list was.
+	useEffect(() => {
+		window.scrollTo(0, 0);
+	}, []);
 
 	useEffect(() => {
 		const fetchVideos = async () => {
@@ -43,7 +61,7 @@ function EventDetails({ event, onBack }) {
 	useEffect(() => {
 		const fetchSpotifyArtist = async () => {
 			try {
-				const artistId = await searchSpotifyArtist(event.name);
+				const artistId = await searchSpotifyArtist(artist);
 				if (artistId) {
 					setSpotifyArtistId(artistId);
 				}
@@ -54,66 +72,73 @@ function EventDetails({ event, onBack }) {
 		};
 
 		fetchSpotifyArtist();
-	}, [event.name]);
+	}, [artist]);
+
+	const photo = photoUrl(event, 1000);
 
 	return (
-		<Container maxWidth='lg' sx={{ py: 4 }}>
-			<Typography variant='h4' gutterBottom>
-				{event.name}
-			</Typography>
+		<Container maxWidth='lg' sx={{ py: { xs: 2, md: 4 } }}>
+			<Button
+				onClick={onBack}
+				startIcon={<ArrowBackIcon />}
+				sx={{ mb: 2, ml: -1, color: 'text.primary' }}>
+				Back
+			</Button>
+
+			<Grid container spacing={{ xs: 3, md: 5 }} sx={{ mb: 5 }}>
+				{photo && (
+					<Grid item xs={12} md={7}>
+						{design === 'posters' ? (
+							<Halftone
+								src={photo}
+								genre={genreName(event)}
+								sx={{ aspectRatio: '3 / 2' }}
+							/>
+						) : (
+							<Box
+								component='img'
+								src={photo}
+								alt=''
+								sx={{
+									display: 'block',
+									width: '100%',
+									aspectRatio: '3 / 2',
+									objectFit: 'cover',
+									borderRadius: 1,
+								}}
+							/>
+						)}
+					</Grid>
+				)}
+				<Grid item xs={12} md={photo ? 5 : 12} sx={{ alignSelf: 'center' }}>
+					<Typography
+						variant='h1'
+						sx={{
+							fontSize: { xs: 40, md: 56 },
+							lineHeight: 1.05,
+							mb: 2.5,
+							overflowWrap: 'anywhere',
+						}}>
+						{event.name}
+					</Typography>
+					<Typography sx={{ fontSize: 20, fontWeight: 600 }}>
+						{formatWhen(event)}
+					</Typography>
+					<Typography sx={{ fontSize: 18 }}>{venueLine(event)}</Typography>
+					{formatPrice(event) && (
+						<Typography sx={{ fontSize: 18 }} color='text.secondary'>
+							{formatPrice(event)}
+						</Typography>
+					)}
+					<TicketButton
+						event={event}
+						sx={{ mt: 3, px: 4, py: 1.75, fontSize: 18 }}
+					/>
+				</Grid>
+			</Grid>
 
 			<Grid container spacing={3}>
 				<Grid item xs={12} md={6}>
-					{/* Event Details */}
-					<Card sx={{ mb: 3 }}>
-						<CardMedia
-							component='img'
-							height='300'
-							image={
-								event.images?.[0]?.url ||
-								'https://via.placeholder.com/400x300'
-							}
-							alt={event.name}
-						/>
-						<Box sx={{ p: 2 }}>
-							<Typography variant='h6'>{event.name}</Typography>
-							<Typography variant='body1'>
-								{new Date(
-									event.dates.start.localDate
-								).toLocaleDateString()}
-							</Typography>
-							<Typography variant='body2' gutterBottom>
-								{event._embedded?.venues?.[0]?.name}
-							</Typography>
-
-							{/* Add Ticket Purchase Button */}
-							{event.url && (
-								<Button
-									variant='contained'
-									color='primary'
-									startIcon={<ShoppingCartIcon />}
-									href={event.url}
-									target='_blank'
-									rel='noopener noreferrer'
-									fullWidth
-									sx={{ mt: 2 }}>
-									Buy Tickets
-								</Button>
-							)}
-
-							{/* Add Price Range if available */}
-							{event.priceRanges && (
-								<Typography
-									variant='body2'
-									color='text.secondary'
-									sx={{ mt: 1 }}>
-									Price Range: ${event.priceRanges[0]?.min} -
-									${event.priceRanges[0]?.max}
-								</Typography>
-							)}
-						</Box>
-					</Card>
-
 					{/* Spotify Artist Info */}
 					{spotifyArtistId && (
 						<SpotifyArtistInfo artistId={spotifyArtistId} />
@@ -135,10 +160,13 @@ function EventDetails({ event, onBack }) {
 
 				<Grid item xs={12} md={6}>
 					{/* Spotify Tracks */}
-					<SpotifyTracks artistName={event.name} />
+					<SpotifyTracks artistName={artist} />
 
 					{/* YouTube Videos */}
-					<Typography variant='h6' gutterBottom>
+					<Typography
+						variant='h6'
+						gutterBottom
+						sx={{ display: 'flex', alignItems: 'center' }}>
 						<YouTubeIcon sx={{ mr: 1 }} />
 						Related Videos
 					</Typography>
@@ -168,12 +196,6 @@ function EventDetails({ event, onBack }) {
 					))}
 				</Grid>
 			</Grid>
-
-			<Box sx={{ mt: 3 }}>
-				<Button variant='outlined' onClick={onBack}>
-					Back to Search
-				</Button>
-			</Box>
 		</Container>
 	);
 }

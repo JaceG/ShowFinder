@@ -6,13 +6,13 @@ import {
 	unsaveEvent,
 } from '../api/ticketmasterApi';
 import EventDetails from './EventDetails';
-import SearchForm from './SearchForm';
-import { Container, Typography, Grid, Box } from '@mui/material';
+import { DESIGN_PARTS } from './designs';
 import { useTheme } from '../context/ThemeContext';
-import EventCard from './EventCard';
+import { byDate, genreName } from '../utils/event';
 
 function EventsPage() {
 	const [city, setCity] = useState('');
+	const [searched, setSearched] = useState('');
 	const [events, setEvents] = useState([]);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState(null);
@@ -20,7 +20,7 @@ function EventsPage() {
 	const [genreFilter, setGenreFilter] = useState('all');
 	const [selectedEvent, setSelectedEvent] = useState(null);
 	const [savedEventIds, setSavedEventIds] = useState(new Set());
-	const { mode } = useTheme();
+	const { design } = useTheme();
 
 	useEffect(() => {
 		const loadSavedEvents = async () => {
@@ -47,8 +47,11 @@ function EventsPage() {
 		try {
 			const data = await searchEvents(city);
 			setEvents(data.events || []);
-		} catch (err) {
-			setError(err.response?.data?.error || 'Failed to fetch events');
+			setSearched(city.trim());
+		} catch {
+			setError(
+				'Couldn’t load shows. Check your connection, then search again.'
+			);
 		} finally {
 			setLoading(false);
 		}
@@ -79,22 +82,14 @@ function EventsPage() {
 	};
 
 	const filteredEvents = events
-		.filter((event) => {
-			if (genreFilter === 'all') return true;
-			return (
-				event.classifications?.[0]?.genre?.name.toLowerCase() ===
-				genreFilter.toLowerCase()
-			);
-		})
-		.sort((a, b) => {
-			if (sortBy === 'date') {
-				return (
-					new Date(a.dates.start.localDate) -
-					new Date(b.dates.start.localDate)
-				);
-			}
-			return 0;
-		});
+		.filter(
+			(event) =>
+				genreFilter === 'all' ||
+				genreName(event)?.toLowerCase() === genreFilter
+		)
+		.sort((a, b) =>
+			sortBy === 'name' ? a.name.localeCompare(b.name) : byDate(a, b)
+		);
 
 	if (selectedEvent) {
 		return (
@@ -105,77 +100,28 @@ function EventsPage() {
 		);
 	}
 
+	const { Page } = DESIGN_PARTS[design];
+
 	return (
-		<Box
-			sx={{
-				bgcolor: 'background.default',
-				minHeight: '100vh',
-				color: 'text.primary',
-			}}>
-			<Container maxWidth='lg' sx={{ py: 4 }}>
-				<Box
-					sx={{
-						display: 'flex',
-						flexDirection: 'column',
-						alignItems: 'center',
-						mb: 3,
-					}}>
-					<img
-						src='/logo512.png'
-						alt='ShowFinder Logo'
-						style={{
-							width: '120px',
-							height: '120px',
-							marginBottom: '1rem',
-							filter: mode === 'dark' ? 'invert(1)' : 'none',
-						}}
-					/>
-					<Typography
-						variant='h2'
-						component='h1'
-						gutterBottom
-						align='center'>
-						ShowFinder
-					</Typography>
-				</Box>
-
-				<SearchForm
-					city={city}
-					setCity={setCity}
-					genreFilter={genreFilter}
-					setGenreFilter={setGenreFilter}
-					sortBy={sortBy}
-					setSortBy={setSortBy}
-					loading={loading}
-					handleSearch={handleSearch}
-				/>
-
-				{error && (
-					<Typography color='error' sx={{ mb: 2 }}>
-						Error: {error}
-					</Typography>
-				)}
-
-				{loading && <Typography align='center'>Loading...</Typography>}
-
-				<Grid container spacing={3}>
-					{filteredEvents.map((event) => (
-						<Grid item xs={12} sm={6} md={4} key={event.id}>
-							<EventCard
-								event={event}
-								saved={savedEventIds.has(event.id)}
-								onSaveToggle={handleSaveToggle}
-								onMoreDetails={setSelectedEvent}
-							/>
-						</Grid>
-					))}
-				</Grid>
-
-				{!loading && !error && filteredEvents.length === 0 && (
-					<Typography align='center'>No events found</Typography>
-				)}
-			</Container>
-		</Box>
+		<Page
+			events={filteredEvents}
+			searched={searched}
+			cardProps={(event) => ({
+				event,
+				saved: savedEventIds.has(event.id),
+				onSaveToggle: handleSaveToggle,
+				onMoreDetails: setSelectedEvent,
+			})}
+			city={city}
+			setCity={setCity}
+			genreFilter={genreFilter}
+			setGenreFilter={setGenreFilter}
+			sortBy={sortBy}
+			setSortBy={setSortBy}
+			loading={loading}
+			error={error}
+			handleSearch={handleSearch}
+		/>
 	);
 }
 

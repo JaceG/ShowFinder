@@ -12,6 +12,11 @@ import LocationOnIcon from '@mui/icons-material/LocationOn';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import { API_URL } from '../api';
 
+export const directionsUrl = (venue) =>
+	venue?.location?.latitude && venue?.location?.longitude
+		? `https://www.google.com/maps/dir/?api=1&destination=${venue.location.latitude},${venue.location.longitude}`
+		: null;
+
 function VenueMap({ venue }) {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(null);
@@ -138,12 +143,6 @@ function VenueMap({ venue }) {
 		};
 	}, [apiKey, initMap, mapLoaded, venue]);
 
-	const getDirectionsUrl = () => {
-		if (!venue?.location?.latitude || !venue?.location?.longitude)
-			return '#';
-		return `https://www.google.com/maps/dir/?api=1&destination=${venue.location.latitude},${venue.location.longitude}`;
-	};
-
 	if (error) {
 		return (
 			<Card sx={{ mb: 2 }}>
@@ -193,7 +192,7 @@ function VenueMap({ venue }) {
 					variant='contained'
 					color='primary'
 					startIcon={<DirectionsIcon />}
-					href={getDirectionsUrl()}
+					href={directionsUrl(venue)}
 					target='_blank'
 					rel='noopener noreferrer'
 					sx={{ mt: 1 }}>
