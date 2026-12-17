@@ -18,7 +18,7 @@ const getSpotifyToken = async () => {
 			{
 				headers: {
 					Authorization: `Basic ${Buffer.from(
-						`${config.spotify.clientId}:${config.spotify.clientSecret}`
+						`${config.apis.spotify.clientId}:${config.apis.spotify.clientSecret}`
 					).toString('base64')}`,
 					'Content-Type': 'application/x-www-form-urlencoded',
 				},

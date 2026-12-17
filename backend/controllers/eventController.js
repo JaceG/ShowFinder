@@ -17,7 +17,7 @@ exports.searchEvents = async (req, res, next) => {
 			{
 				params: {
 					apikey: config.apis.ticketmaster,
-					keyword: city,
+					city,
 					classificationName: 'music',
 					sort: 'date,asc',
 					size: 50,
